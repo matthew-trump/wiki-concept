@@ -4,12 +4,12 @@
 
 Implement WikiConcept as a small, reliable Python project.
 
-## Phase 1
+## Phase 1 - Complete
 
-- Confirm project installs with `pip install -e ".[dev]"`.
-- Run tests.
-- Add HTTP tests using `pytest-httpx`.
-- Validate lookup for:
+- Confirmed project installs with `pip install -e ".[dev,api,langchain,mcp]"`.
+- Ran tests.
+- Added HTTP tests using `pytest-httpx`.
+- Validated lookup behavior for:
   - de:Rakete
   - fr:Fusée
   - en:Rocket

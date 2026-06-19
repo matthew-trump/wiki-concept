@@ -12,6 +12,11 @@ app = typer.Typer(help="Concept-aligned interlanguage lookup using Wikipedia.")
 console = Console()
 
 
+@app.callback()
+def main() -> None:
+    """Concept-aligned interlanguage lookup using Wikipedia."""
+
+
 @app.command()
 def lookup(
     source_lang: str = typer.Argument(..., help="Wikipedia source language code, e.g. de"),
