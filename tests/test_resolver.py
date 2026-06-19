@@ -22,6 +22,8 @@ def test_result_model():
     )
     assert result.source.lang == "de"
     assert result.matches["en"] == "Rocket"
+    assert result.source.redirected_from is None
+    assert result.source.is_disambiguation is False
 
 
 @pytest.fixture
@@ -135,3 +137,90 @@ async def test_lookup_concept_handles_missing_page():
     assert result.source == SourcePage(lang="en", input_title="Not-a-page")
     assert result.matches == {}
     assert result.warnings == ["Page not found."]
+
+
+@pytest.mark.anyio
+async def test_lookup_concept_records_redirects():
+    client = StubClient(
+        {
+            "query": {
+                "redirects": [{"from": "Rockets", "to": "Rocket"}],
+                "pages": [
+                    {
+                        "pageid": 25666,
+                        "title": "Rocket",
+                        "pageprops": {"wikibase_item": "Q41291"},
+                        "langlinks": [{"lang": "de", "title": "Rakete"}],
+                    }
+                ],
+            }
+        }
+    )
+
+    result = await lookup_concept_async("en", "Rockets", ["de"], client)
+
+    assert result.source.input_title == "Rockets"
+    assert result.source.resolved_title == "Rocket"
+    assert result.source.redirected_from == "Rockets"
+    assert result.matches == {"de": "Rakete"}
+    assert result.warnings == ["Redirected from Rockets to Rocket."]
+
+
+@pytest.mark.anyio
+async def test_lookup_concept_detects_disambiguation_pages():
+    client = StubClient(
+        {
+            "query": {
+                "pages": [
+                    {
+                        "pageid": 19020,
+                        "title": "Mercury",
+                        "pageprops": {
+                            "disambiguation": "",
+                            "wikibase_item": "Q15222213",
+                        },
+                        "langlinks": [{"lang": "de", "title": "Mercury"}],
+                    }
+                ]
+            }
+        }
+    )
+
+    result = await lookup_concept_async("en", "Mercury", ["de"], client)
+
+    assert result.source.is_disambiguation is True
+    assert result.wikidata_id == "Q15222213"
+    assert result.matches == {"de": "Mercury"}
+    assert result.warnings == ["Resolved page is a disambiguation page."]
+
+
+@pytest.mark.anyio
+async def test_lookup_concept_can_omit_all_langlinks():
+    client = StubClient(
+        {
+            "query": {
+                "pages": [
+                    {
+                        "pageid": 14907,
+                        "title": "Rakete",
+                        "pageprops": {"wikibase_item": "Q41291"},
+                        "langlinks": [
+                            {"lang": "en", "title": "Rocket"},
+                            {"lang": "fr", "title": "Fusée (astronautique)"},
+                        ],
+                    }
+                ]
+            }
+        }
+    )
+
+    result = await lookup_concept_async(
+        "de",
+        "Rakete",
+        ["en"],
+        client,
+        include_all_langlinks=False,
+    )
+
+    assert result.matches == {"en": "Rocket"}
+    assert result.all_langlinks == {}

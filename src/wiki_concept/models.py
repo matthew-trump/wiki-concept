@@ -8,6 +8,8 @@ class SourcePage(BaseModel):
     input_title: str
     resolved_title: str | None = None
     page_id: int | None = None
+    redirected_from: str | None = None
+    is_disambiguation: bool = False
 
 
 class ConceptLookupResult(BaseModel):

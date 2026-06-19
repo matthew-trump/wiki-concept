@@ -14,17 +14,17 @@ Implement WikiConcept as a small, reliable Python project.
   - fr:Fusée
   - en:Rocket
 
-## Phase 2
+## Phase 2 - Complete
 
-Improve resolver:
+Improved resolver:
 
-- handle redirects explicitly
-- handle missing pages
-- detect disambiguation pages
-- support returning all langlinks or only target languages
-- preserve warnings
+- handles redirects explicitly
+- handles missing pages
+- detects disambiguation pages
+- supports returning all langlinks or only target languages
+- preserves warnings
 
-## Phase 3
+## Phase 3 - Complete
 
 CLI polish:
 

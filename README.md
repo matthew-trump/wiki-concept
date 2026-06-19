@@ -23,6 +23,32 @@ pip install -e ".[dev,api,langchain,mcp]"
 pytest
 ```
 
+## CLI usage
+
+Run a lookup with table output:
+
+```bash
+wiki-concept lookup de Rakete --targets en,fr,es,ru
+```
+
+Run a lookup with JSON output:
+
+```bash
+wiki-concept lookup de Rakete --targets en,fr,es,ru --json
+```
+
+Omit the full interlanguage map when you only need requested target matches:
+
+```bash
+wiki-concept lookup de Rakete --targets en,fr,es,ru --no-all-langlinks --json
+```
+
+Run the FastAPI app:
+
+```bash
+uvicorn wiki_concept.api:app --reload
+```
+
 ## Planned exposure layers
 
 1. Core Python library

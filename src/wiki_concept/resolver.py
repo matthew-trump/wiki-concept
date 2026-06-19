@@ -11,11 +11,13 @@ async def lookup_concept_async(
     title: str,
     target_langs: list[str] | None = None,
     client: MediaWikiClient | None = None,
+    include_all_langlinks: bool = True,
 ) -> ConceptLookupResult:
     client = client or MediaWikiClient()
     data = await client.query_page(source_lang, title)
+    query = data.get("query", {})
 
-    pages = data.get("query", {}).get("pages", [])
+    pages = query.get("pages", [])
     if not pages:
         return ConceptLookupResult(
             source=SourcePage(lang=source_lang, input_title=title),
@@ -31,7 +33,10 @@ async def lookup_concept_async(
 
     resolved_title = page.get("title")
     page_id = page.get("pageid")
-    wikidata_id = page.get("pageprops", {}).get("wikibase_item")
+    pageprops = page.get("pageprops", {})
+    wikidata_id = pageprops.get("wikibase_item")
+    redirected_from = _redirected_from(query.get("redirects", []), resolved_title)
+    is_disambiguation = "disambiguation" in pageprops
 
     langlinks = {
         item["lang"]: item["title"]
@@ -47,6 +52,10 @@ async def lookup_concept_async(
         missing = []
 
     warnings = []
+    if redirected_from:
+        warnings.append(f"Redirected from {redirected_from} to {resolved_title}.")
+    if is_disambiguation:
+        warnings.append("Resolved page is a disambiguation page.")
     if missing:
         warnings.append(f"No interlanguage link found for target language(s): {', '.join(missing)}.")
     if not wikidata_id:
@@ -58,17 +67,38 @@ async def lookup_concept_async(
             input_title=title,
             resolved_title=resolved_title,
             page_id=page_id,
+            redirected_from=redirected_from,
+            is_disambiguation=is_disambiguation,
         ),
         wikidata_id=wikidata_id,
         matches=matches,
-        all_langlinks=langlinks,
+        all_langlinks=langlinks if include_all_langlinks else {},
         warnings=warnings,
     )
+
+
+def _redirected_from(redirects: list[dict], resolved_title: str | None) -> str | None:
+    if not resolved_title:
+        return None
+
+    for redirect in redirects:
+        if redirect.get("to") == resolved_title:
+            return redirect.get("from")
+
+    return None
 
 
 def lookup_concept(
     source_lang: str,
     title: str,
     target_langs: list[str] | None = None,
+    include_all_langlinks: bool = True,
 ) -> ConceptLookupResult:
-    return asyncio.run(lookup_concept_async(source_lang, title, target_langs))
+    return asyncio.run(
+        lookup_concept_async(
+            source_lang,
+            title,
+            target_langs,
+            include_all_langlinks=include_all_langlinks,
+        )
+    )
