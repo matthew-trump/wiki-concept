@@ -33,7 +33,7 @@ CLI polish:
 - helpful error messages
 - examples in README
 
-## Phase 4
+## Phase 4 - Complete
 
 FastAPI:
 

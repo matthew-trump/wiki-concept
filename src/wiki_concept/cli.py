@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 
 import httpx
 import typer
@@ -10,11 +9,11 @@ from rich.console import Console
 from rich.table import Table
 
 from .resolver import lookup_concept
+from .targets import TargetLanguageError, parse_target_langs
 
 app = typer.Typer(help="Concept-aligned interlanguage lookup using Wikipedia.")
 console = Console()
 error_console = Console(stderr=True)
-LANG_CODE_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 
 
 @app.callback()
@@ -34,7 +33,11 @@ def lookup(
     ),
     json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
-    target_langs = parse_target_langs(targets)
+    try:
+        target_langs = parse_target_langs(targets)
+    except TargetLanguageError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--targets") from exc
+
     try:
         result = lookup_concept(source_lang, title, target_langs, include_all_langlinks)
     except httpx.HTTPStatusError as exc:
@@ -63,29 +66,6 @@ def lookup(
 
     for warning in result.warnings:
         console.print(f"[yellow]Warning:[/yellow] {warning}")
-
-
-def parse_target_langs(targets: str | None) -> list[str] | None:
-    if targets is None:
-        return None
-
-    langs = []
-    for raw_lang in targets.split(","):
-        lang = raw_lang.strip().lower()
-        if not lang:
-            continue
-        if not LANG_CODE_RE.match(lang):
-            raise typer.BadParameter(
-                f"Invalid language code '{raw_lang.strip()}'. Use Wikipedia language codes like en, fr, or be-tarask.",
-                param_hint="--targets",
-            )
-        if lang not in langs:
-            langs.append(lang)
-
-    if not langs:
-        raise typer.BadParameter("Provide at least one target language.", param_hint="--targets")
-
-    return langs
 
 
 if __name__ == "__main__":

@@ -49,6 +49,19 @@ Run the FastAPI app:
 uvicorn wiki_concept.api:app --reload
 ```
 
+Then query it:
+
+```bash
+curl "http://127.0.0.1:8000/health"
+curl "http://127.0.0.1:8000/lookup?source_lang=de&title=Rakete&targets=en,fr,es,ru&include_all_langlinks=false"
+```
+
+OpenAPI docs are available at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
 ## Planned exposure layers
 
 1. Core Python library
